@@ -1,63 +1,89 @@
-// Typing roles
-const roles = ["Web Developer", "Python & Java Coder", "Problem Solver", "Game Builder"];
-let r = 0, c = 0, del = false;
-const roleEl = document.getElementById("role");
-(function type() {
-  const word = roles[r];
-  roleEl.textContent = word.slice(0, c);
-  if (!del && c < word.length) c++;
-  else if (del && c > 0) c--;
-  else if (!del) { del = true; return setTimeout(type, 1300); }
-  else { del = false; r = (r + 1) % roles.length; }
-  setTimeout(type, del ? 40 : 90);
-})();
+const EMOJI = { rock: "✊", paper: "✋", scissors: "✌️" };
+const BEATS = { rock: "scissors", paper: "rock", scissors: "paper" };
+const WIN_SCORE = 5;
 
-// Theme toggle (remembered when storage is available)
-const root = document.documentElement, btn = document.getElementById("theme");
-function setTheme(t) {
-  root.dataset.theme = t;
-  btn.textContent = t === "dark" ? "☀" : "☾";
-  try { localStorage.setItem("theme", t); } catch (e) {}
+let score = { you: 0, cpu: 0, draws: 0 };
+let locked = false;
+
+const $ = id => document.getElementById(id);
+const buttons = document.querySelectorAll(".choices button");
+
+function cpuMove() {
+  const moves = Object.keys(BEATS);
+  return moves[Math.floor(Math.random() * moves.length)];
 }
-let saved = "dark";
-try { saved = localStorage.getItem("theme") || "dark"; } catch (e) {}
-setTheme(saved);
-btn.addEventListener("click", () => setTheme(root.dataset.theme === "dark" ? "light" : "dark"));
 
-// Ring follows the pointer slightly
-const ring = document.getElementById("ring");
-window.addEventListener("pointermove", e => {
-  const x = (e.clientX / innerWidth - 0.5) * 24;
-  const y = (e.clientY / innerHeight - 0.5) * 24;
-  ring.style.transform = `translate(${x}px, ${y}px)`;
-});
+function play(player) {
+  if (locked) return;
+  locked = true;
+  buttons.forEach(b => (b.disabled = true));
 
-// Count-up stats
-document.querySelectorAll("[data-count]").forEach(el => {
-  const target = +el.dataset.count;
-  let n = 0;
-  const t = setInterval(() => {
-    el.textContent = ++n;
-    if (n >= target) clearInterval(t);
-  }, 300);
-});
+  const yourHand = $("yourHand"), cpuHand = $("cpuHand");
+  yourHand.textContent = cpuHand.textContent = "✊";
+  yourHand.classList.add("shake");
+  cpuHand.classList.add("shake");
+  $("result").className = "result";
+  $("result").textContent = "Rock... paper... scissors...";
 
-// Reveal on scroll + fill skill meters
-const io = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add("show");
-    e.target.querySelectorAll(".meter i").forEach(m => (m.style.width = m.dataset.w + "%"));
-    io.unobserve(e.target);
-  });
-}, { threshold: 0.12 });
-document.querySelectorAll(".reveal").forEach(s => io.observe(s));
+  setTimeout(() => {
+    yourHand.classList.remove("shake");
+    cpuHand.classList.remove("shake");
+    const cpu = cpuMove();
+    yourHand.textContent = EMOJI[player];
+    cpuHand.textContent = EMOJI[cpu];
+    resolve(player, cpu);
+  }, 550);
+}
 
-// Active nav link
-const links = [...document.querySelectorAll("#menu a")];
-const spy = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (e.isIntersecting) links.forEach(l => l.classList.toggle("active", l.getAttribute("href") === "#" + e.target.id));
-  });
-}, { rootMargin: "-45% 0px -50% 0px" });
-document.querySelectorAll("section[id]").forEach(s => spy.observe(s));
+function resolve(player, cpu) {
+  let outcome;
+  if (player === cpu) { outcome = "draw"; score.draws++; }
+  else if (BEATS[player] === cpu) { outcome = "win"; score.you++; }
+  else { outcome = "lose"; score.cpu++; }
+
+  const msg = {
+    win: `You win! ${player} beats ${cpu}`,
+    lose: `You lose! ${cpu} beats ${player}`,
+    draw: "It's a draw!"
+  }[outcome];
+
+  $("result").textContent = msg;
+  if (outcome !== "draw") $("result").classList.add(outcome);
+  addHistory(player, cpu, outcome);
+  updateScore();
+
+  if (score.you === WIN_SCORE || score.cpu === WIN_SCORE) {
+    $("result").textContent = score.you === WIN_SCORE ? "🏆 YOU WON THE MATCH!" : "💻 CPU WON THE MATCH!";
+    $("result").classList.add(score.you === WIN_SCORE ? "win" : "lose");
+    return; // stay locked until reset
+  }
+  locked = false;
+  buttons.forEach(b => (b.disabled = false));
+}
+
+function updateScore() {
+  $("you").textContent = score.you;
+  $("cpu").textContent = score.cpu;
+  $("draws").textContent = score.draws;
+}
+
+function addHistory(player, cpu, outcome) {
+  const li = document.createElement("li");
+  const label = { win: "WIN", lose: "LOSE", draw: "DRAW" }[outcome];
+  li.textContent = `${EMOJI[player]} vs ${EMOJI[cpu]} — ${label}`;
+  $("history").prepend(li);
+}
+
+function reset() {
+  score = { you: 0, cpu: 0, draws: 0 };
+  locked = false;
+  updateScore();
+  $("history").innerHTML = "";
+  $("yourHand").textContent = $("cpuHand").textContent = "❔";
+  $("result").className = "result";
+  $("result").textContent = "Pick your move!";
+  buttons.forEach(b => (b.disabled = false));
+}
+
+buttons.forEach(b => b.addEventListener("click", () => play(b.dataset.move)));
+$("reset").addEventListener("click", reset);
