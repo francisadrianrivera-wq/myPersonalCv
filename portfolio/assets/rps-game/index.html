@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rock Paper Scissors</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="game card">
+    <h1>Rock · Paper · Scissors</h1>
+    <p class="sub">First to <b>5</b> wins!</p>
+
+    <div class="scoreboard">
+      <div class="score you"><span>YOU</span><b id="you">0</b></div>
+      <div class="score draw"><span>DRAW</span><b id="draws">0</b></div>
+      <div class="score cpu"><span>CPU</span><b id="cpu">0</b></div>
+    </div>
+
+    <div class="arena">
+      <div class="hand" id="yourHand">❔</div>
+      <span class="vs">VS</span>
+      <div class="hand" id="cpuHand">❔</div>
+    </div>
+
+    <p id="result" class="result">Pick your move!</p>
+
+    <div class="choices">
+      <button data-move="rock">✊<small>Rock</small></button>
+      <button data-move="paper">✋<small>Paper</small></button>
+      <button data-move="scissors">✌️<small>Scissors</small></button>
+    </div>
+
+    <button id="reset" class="reset">↺ Reset game</button>
+
+    <h3>History</h3>
+    <ul id="history" class="history"></ul>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
